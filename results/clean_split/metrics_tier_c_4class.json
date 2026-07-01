@@ -1,0 +1,43 @@
+{
+  "accuracy": 0.9978655282817502,
+  "f1_macro": 0.9933321479374111,
+  "report": {
+    "Human": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 637.0
+    },
+    "Generic AI": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 150.0
+    },
+    "Imitated AI (weak)": {
+      "precision": 1.0,
+      "recall": 0.9733333333333334,
+      "f1-score": 0.9864864864864865,
+      "support": 75.0
+    },
+    "Imitated AI (strong)": {
+      "precision": 0.974025974025974,
+      "recall": 1.0,
+      "f1-score": 0.9868421052631579,
+      "support": 75.0
+    },
+    "accuracy": 0.9978655282817502,
+    "macro avg": {
+      "precision": 0.9935064935064934,
+      "recall": 0.9933333333333334,
+      "f1-score": 0.9933321479374111,
+      "support": 937.0
+    },
+    "weighted avg": {
+      "precision": 0.9979209691056009,
+      "recall": 0.9978655282817502,
+      "f1-score": 0.9978651487526397,
+      "support": 937.0
+    }
+  }
+}

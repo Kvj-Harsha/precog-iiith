@@ -1,0 +1,53 @@
+# ── Python ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# ── Virtual environment ─────────────────────────────────────
+.venv/
+venv/
+env/
+
+# ── Secrets — NEVER COMMIT ─────────────────────────────────
+.env
+*.key
+secrets.json
+
+# ── Large model binaries ────────────────────────────────────
+models/
+models_clean/
+*.pkl
+*.pt
+*.bin
+*.safetensors
+
+# ── Raw corpus (Gutenberg text files) ──────────────────────
+corpus/raw/
+
+# ── Jupyter checkpoints ─────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ── LaTeX build artefacts ───────────────────────────────────
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.toc
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk
+
+# ── OS / IDE ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ── Ollama model cache ──────────────────────────────────────
+*.gguf

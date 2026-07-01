@@ -1,0 +1,6 @@
+pair,p_bonf,cohens_d,rank_biserial,significant
+C2 vs C3w (generic vs name-drop),0.0,1.4156548,-0.681582,True
+C2 vs C3s (generic vs few-shot),0.0,2.2320144,-0.909732,True
+C3w vs C3s (name-drop vs few-shot),0.0,1.0868324,-0.55809605,True
+C1 vs C2  (human vs generic),0.0,-2.3594098,0.9004226,True
+C1 vs C3s (human vs few-shot),1.5128415e-19,-0.33451688,0.29661638,True

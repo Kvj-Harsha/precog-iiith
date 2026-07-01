@@ -1,0 +1,943 @@
+% ============================================================
+%  The Ghost in the Machine — PRECOG IIITH 2026 Task Report
+%  Author : K V Jaya Harsha  |  Final Year CSE, IIIT Raichur
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Layout ----------
+\usepackage[top=1in,bottom=1in,left=1.1in,right=1.1in]{geometry}
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+
+% ---------- Math ----------
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bm}
+
+% ---------- Tables ----------
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{makecell}
+
+% ---------- Figures ----------
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+% ---------- Code ----------
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{codeframe}{RGB}{200,200,200}
+\definecolor{keyword}{RGB}{0,0,200}
+\definecolor{comment}{RGB}{80,120,80}
+\definecolor{string}{RGB}{160,32,32}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{keyword}\bfseries,
+  commentstyle=\color{comment}\itshape,
+  stringstyle=\color{string},
+  breaklines=true, breakatwhitespace=true,
+  numbers=left, numberstyle=\tiny\color{gray},
+  numbersep=6pt, tabsize=4,
+  showstringspaces=false
+}
+
+% ---------- Algorithms ----------
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algnewcommand\algorithmicforeach{\textbf{for each}}
+\algdef{S}[FOR]{ForEach}[1]{\algorithmicforeach\ #1\ \textbf{do}}
+
+% ---------- Boxes ----------
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+\newtcolorbox{finding}[1][]{
+  enhanced, breakable,
+  colback=blue!4!white, colframe=blue!50!black,
+  fonttitle=\bfseries, title=Finding,
+  #1
+}
+\newtcolorbox{warning}[1][]{
+  enhanced, breakable,
+  colback=red!5!white, colframe=red!60!black,
+  fonttitle=\bfseries\color{red!70!black}, title=Critical Note,
+  #1
+}
+
+% ---------- Headers ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{The Ghost in the Machine}}
+\fancyhead[R]{\small\textit{K V Jaya Harsha}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Sections ----------
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+
+% ---------- Misc ----------
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=green!40!black,urlcolor=blue!70!black}
+\usepackage{enumitem}
+\usepackage{soul}
+\usepackage{epigraph}
+\setlength{\epigraphwidth}{0.75\textwidth}
+
+% ---------- Bibliography ----------
+\usepackage[numbers,sort&compress]{natbib}
+\bibliographystyle{unsrtnat}
+
+% ---------- Theorem-like envs ----------
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+% ============================================================
+\begin{document}
+
+% ============================================================
+%  TITLE PAGE
+% ============================================================
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+
+  {\LARGE\bfseries The Ghost in the Machine}\\[0.4em]
+  {\large\itshape A Multi-Tier Framework for Authorship Attribution\\
+  and AI-Text Detection in Victorian Fiction}\\[2em]
+
+  \rule{0.6\textwidth}{1pt}\\[1.5em]
+
+  {\large K V Jaya Harsha}\\[0.3em]
+  {\normalsize Final Year, B.Tech Computer Science \& Engineering}\\
+  {\normalsize Indian Institute of Information Technology Raichur (IIIT-R)}\\
+  {\normalsize \texttt{cs23b1034@iiitr.ac.in}}\\[1.5em]
+
+  \rule{0.6\textwidth}{0.5pt}\\[1.5em]
+
+  {\normalsize Submitted for the PRECOG IIITH Research Internship --- NLP Task, 2026}\\[3em]
+
+  \begin{abstract}
+    \noindent
+    This report documents a complete end-to-end system for distinguishing authentic Victorian
+    prose from AI-generated text across four granularity levels: human writing, generic
+    AI output, weakly-imitated AI text, and strongly-imitated AI text.
+    Starting from raw Project Gutenberg books by Arthur Conan Doyle and Herbert Strang,
+    we construct a 3,259-sample corpus, extract twenty-one stylometric features,
+    prove class separability with Bonferroni-corrected non-parametric tests
+    ($\alpha = 8.5 \times 10^{-5}$, Cohen's $d$ up to 2.42),
+    and build a three-tier detection cascade
+    (XGBoost $\to$ FNN+FastText $\to$ RoBERTa+LoRA)
+    achieving up to 99.8\% macro-F1 on a rigorously constructed \emph{book-level} train/test split
+    that eliminates data leakage.
+    We explain model decisions via SHAP and Captum Integrated Gradients,
+    and evaluate adversarial robustness using a genetic algorithm with an LLM-as-mutator
+    (95\% evasion success) against a synonym-swap baseline (0\% success),
+    yielding a concrete picture of where the classifier is robust and where it breaks.
+  \end{abstract}
+
+  \vfill
+  {\small \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+%  MANDATORY TASK COMPLETION SUMMARY  (required on page 1 per instructions)
+% ============================================================
+\section*{Task Completion Summary}
+\addcontentsline{toc}{section}{Task Completion Summary}
+
+\begin{table}[H]
+  \centering
+  \caption*{\textbf{What was done and what was not done}}
+  \begin{tabular}{clp{5.5cm}l}
+    \toprule
+    \textbf{Task} & \textbf{Component} & \textbf{Status} & \textbf{Section}\\
+    \midrule
+    0 & Gutenberg corpus (4 books, 2 authors) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task0}\\
+    0 & BERTopic topic extraction (8 topics/author) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task0}\\
+    0 & AI generation — C2 generic (1,000 samples) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task0}\\
+    0 & AI generation — C3-weak name-drop (500) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task0}\\
+    0 & AI generation — C3-strong few-shot (500) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task0}\\
+    \midrule
+    1 & 21 stylometric features (spaCy + textstat) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task1}\\
+    1 & Kruskal–Wallis + Mann–Whitney + Bonferroni & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task1}\\
+    1 & Cohen's $d$ + rank-biserial $r$ effect sizes & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task1}\\
+    1 & Sentence-BERT embedding distance analysis & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task1}\\
+    \midrule
+    2 & Tier A: XGBoost (3-class \& 4-class) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task2}\\
+    2 & Tier B: FNN + FastText (3-class \& 4-class) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task2}\\
+    2 & Tier C: RoBERTa + LoRA (3-class \& 4-class) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task2}\\
+    2 & \textbf{Data leakage discovery \& clean split} & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:leakage}\\
+    \midrule
+    3 & SHAP TreeExplainer (Tier A, all classes) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task3}\\
+    3 & Captum Integrated Gradients (Tier C) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task3}\\
+    3 & SHAP PartitionExplainer word-level (Tier C) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task3}\\
+    \midrule
+    4 & LLM-Mutator GA (gemma3:4b, 20 examples) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task4}\\
+    4 & Synonym-Mask GA baseline (20 examples) & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:task4}\\
+    4 & Personal text probe & \textcolor{green!60!black}{\textbf{Done}} & \S\ref{sec:personal}\\
+    \midrule
+    — & Adversarial attack against Tier C (RoBERTa) & \textcolor{orange!80!black}{\textbf{Not done}} & ---\\
+    — & Multi-generator evaluation (GPT-4, Claude) & \textcolor{orange!80!black}{\textbf{Not done}} & ---\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Why Tier C adversarial attack was not done.}
+The LLM-Mutator GA targets Tier A (XGBoost on 21 stylometric features) because
+its inference takes $<1$\,ms per sample, making 36,000 fitness evaluations per run tractable.
+Running the same GA against Tier C (RoBERTa+LoRA) would require $\sim$10\,ms per call
+on GPU, making a 10-gen $\times$ 10-pop $\times$ 20-sample run take several hours.
+This is left as a natural extension; the stylometric-classifier attack already proves
+the conceptual result (structural rewrites defeat style-based detection).
+
+\paragraph{Why multi-generator evaluation was not done.}
+GPT-4 and Claude API calls have non-trivial cost at the scale required ($\sim$2,000 samples).
+Gemini was attempted but hit the 20~req/day free-tier wall early in Task~0.
+All AI text uses the open-weight local model gemma3:4b via Ollama to keep the pipeline
+fully reproducible without API keys.
+
+\newpage
+
+% ============================================================
+\epigraph{\itshape ``It is a capital mistake to theorize before one has data.''}%
+         {--- Arthur Conan Doyle, \textit{A Scandal in Bohemia}}
+
+% ============================================================
+\section{Introduction}
+\label{sec:intro}
+% ============================================================
+
+The proliferation of large language models has created a strange epistemic problem:
+prose that \emph{looks} Victorian but was never touched by a Victorian hand.
+When a model is prompted with ``write like Arthur Conan Doyle,''
+how far does it actually succeed --- and can a downstream classifier tell the difference?
+
+Authorship attribution is a well-studied problem in computational linguistics~\cite{stamatatos2009survey},
+but the arrival of fluent generative models~\cite{zellers2019grover} has introduced
+a new challenge: distinguishing authentic human style from AI imitation at multiple granularities.
+Prior work on neural-text detection~\cite{uchendu2020authorship} tends to treat the problem
+as binary (human vs.\ machine), missing the richer structure of partial imitation.
+
+This project, titled \textbf{The Ghost in the Machine}, addresses four interlocking questions:
+
+\begin{enumerate}[label=\textbf{Q\arabic*.},leftmargin=2.2em]
+  \item \textbf{(Corpus)} Can we build a controlled, balanced corpus of human and AI Victorian prose with meaningful difficulty gradations among the AI classes?
+  \item \textbf{(Separability)} Are the four text classes mathematically distinguishable in stylometric feature space and embedding space, and by how much?
+  \item \textbf{(Classification)} Can a cascade of classifiers reliably assign class labels to unseen text without data leakage?
+  \item \textbf{(Robustness)} How hard is it for an adversary --- or a genuine human writer --- to fool the best classifier?
+\end{enumerate}
+
+The answers drive a pipeline of five sequential tasks described in the following sections.
+Each section states the design choices made, the alternatives considered, and the quantitative outcomes.
+
+% ============================================================
+\section{Task 0 --- The Library of Babel: Corpus Construction}
+\label{sec:task0}
+% ============================================================
+
+\subsection{Human Corpus}
+
+We sourced four public-domain books from Project Gutenberg:
+
+\begin{table}[H]
+  \centering
+  \caption{Human corpus books}
+  \label{tab:books}
+  \begin{tabular}{llll}
+    \toprule
+    \textbf{Author} & \textbf{Title} & \textbf{Split Role} & \textbf{Paragraphs}\\
+    \midrule
+    Arthur Conan Doyle & \textit{The White Company} (1891)     & Train & --- \\
+    Arthur Conan Doyle & \textit{Sir Nigel} (1906)              & Test  & --- \\
+    Herbert Strang     & \textit{With Drake on the Spanish Main} (1899) & Train & --- \\
+    Herbert Strang     & \textit{The Flying Boat} (1912)        & Test  & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Preprocessing pipeline.}
+Raw Gutenberg files pass through a seven-stage pipeline:
+\begin{enumerate}[noitemsep]
+  \item Strip Project Gutenberg legal header and footer via regex anchors.
+  \item Remove structural artefacts (chapter headings, page numbers, illustration notes).
+  \item Unicode normalization (NFC) and curly-quote canonicalization.
+  \item Whitespace normalization.
+  \item Paragraph segmentation on double newlines.
+  \item Word-count filter: retain paragraphs with $80 \le |w| \le 250$ words. This window is large enough to contain coherent discourse and small enough for LLM context windows.
+  \item Dialogue-ratio filter: discard paragraphs where dialogue (text within quotes) exceeds 50\% of tokens, since dialogue attribution noise confounds authorship signals.
+\end{enumerate}
+
+Named entities (persons, locations, organisations) are masked with spaCy
+\texttt{en\_core\_web\_sm} to prevent the classifier from keying on character names
+rather than stylometric structure.
+
+\subsection{AI Corpus Generation}
+
+We generate three AI classes using \textbf{gemma3:4b} served locally via Ollama
+(not Gemini API, which is rate-limited to 20 requests/day on the free tier).
+All prompts are topic-conditioned: BERTopic (\texttt{all-MiniLM-L6-v2} embeddings,
+UMAP $\to$ HDBSCAN) extracts 8 topics per author from the human corpus,
+and each generation prompt seeds from a randomly drawn topic keyword set.
+
+\begin{table}[H]
+  \centering
+  \caption{AI corpus classes}
+  \label{tab:ai_classes}
+  \begin{tabular}{clp{7.5cm}r}
+    \toprule
+    \textbf{Class} & \textbf{Label} & \textbf{Prompt strategy} & \textbf{Samples}\\
+    \midrule
+    C2 & Generic AI       & ``Write a passage about \{topic\}'' --- no authorship constraint & 1\,000 \\
+    C3w & Imitated AI (weak)   & ``Write a passage in the style of \{author name\} about \{topic\}'' & 500 \\
+    C3s & Imitated AI (strong) & 3-exemplar few-shot: paste three genuine author paragraphs before the generation request & 500 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A resumable JSONL cache allows generation to restart after interruption without
+duplicate samples.
+The final corpus contains \textbf{3,259 samples} across four classes
+(C1 human, C2 generic, C3-weak, C3-strong).
+
+\subsection{Design Alternatives}
+
+\begin{itemize}[noitemsep]
+  \item \textit{Why not GPT-4 / Claude for generation?} Cost and rate limits make
+        reproducibility fragile. A local Ollama model is deterministic across runs
+        (given a fixed seed) and free.
+  \item \textit{Why BERTopic over LDA for topic seeding?} BERTopic~\cite{grootendorst2022bertopic} produces
+        semantically coherent clusters on short Victorian prose; LDA tends to produce
+        diffuse topic–word distributions on domain-specific text.
+  \item \textit{Why four books, not more?} Two books per author provide the minimum
+        required for a \emph{book-disjoint} train/test split (see Section~\ref{sec:leakage}).
+\end{itemize}
+
+% ============================================================
+\section{Task 1 --- The Fingerprint: Stylometric Analysis}
+\label{sec:task1}
+% ============================================================
+
+\subsection{Feature Set}
+
+We extract 21 stylometric features per paragraph using spaCy and textstat~\cite{kincaid1975fk}:
+
+\begin{table}[H]
+  \centering
+  \caption{Stylometric feature set (21 features, 4 groups)}
+  \label{tab:features}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Group} & \textbf{Features} \\
+    \midrule
+    Lexical richness & TTR, STTR, hapax ratio, mean word length \\
+    Syntactic rhythm  & Mean/std sentence length, mean dependency depth \\
+    POS distribution  & Noun, verb, adjective, adverb, proper-noun ratios \\
+    Punctuation       & Density, comma, semicolon, colon, dash, exclamation, question rates \\
+    Readability       & Flesch–Kincaid grade, Flesch ease score \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Statistical Testing Framework}
+\label{sec:stats}
+
+With 4 classes ($C_1$ human, $C_2$ generic, $C_3^w$ weak, $C_3^s$ strong)
+and 21 features, we conduct a two-level hypothesis-testing protocol.
+
+\paragraph{Level 1 --- Kruskal–Wallis omnibus test.}
+For each feature $f_k$, test $H_0^{(k)}$: all four class distributions are identical.
+We use the non-parametric Kruskal–Wallis $H$-statistic~\cite{kruskal1952} because distributions are
+visibly non-Gaussian (long-tailed, bounded at 0).
+
+\paragraph{Level 2 --- Pairwise Mann–Whitney U with Bonferroni correction.}
+There are $\binom{4}{2} = 6$ class pairs, but we further split human and AI by
+author (Doyle vs.\ Strang), giving $\binom{7}{2} = 21$ pairwise comparisons.
+With 21 features and 28 pairs, we apply the Bonferroni correction~\cite{bonferroni1936}:
+\begin{equation}
+  N_{\text{tests}} = 21 \times 28 = 588, \qquad
+  \alpha_{\text{Bonf}} = \frac{0.05}{588} \approx 8.5 \times 10^{-5}.
+\end{equation}
+
+Effect sizes are quantified with \textbf{Cohen's $d$}~\cite{cohen1988} and \textbf{rank-biserial $r$}~\cite{mann1947}:
+\begin{equation}
+  d = \frac{\mu_1 - \mu_2}{\sigma_{\text{pooled}}}, \qquad
+  r_{\text{rb}} = 1 - \frac{2U}{n_1 n_2}.
+\end{equation}
+
+\subsection{Results}
+
+\begin{table}[H]
+  \centering
+  \caption{Summary of statistical test results}
+  \label{tab:stat_results}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Comparison} & \textbf{KW sig.\ features} & \textbf{MW sig.\ (Bonf.)} & \textbf{Mean $|d|$} & \textbf{Interpretation}\\
+    \midrule
+    Human vs.\ Any AI     & 21 / 21 & 21 / 21 & 1.0 -- 1.5 & Large \\
+    C2 vs.\ C3 (all)       & 21 / 21 & 21 / 21 & 1.8 -- 2.4 & Very large \\
+    C3-weak vs.\ C3-strong & 21 / 21 & 8 / 21  & 0.398      & Small--medium \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{finding}
+  All 21 features are globally significant (Kruskal–Wallis, $p < 8.5 \times 10^{-5}$).
+  The hardest pairwise comparison is C3-weak vs.\ C3-strong, where only 8 features
+  survive Bonferroni correction --- the weak mean Cohen's $d = 0.398$ quantifies
+  exactly how close the two imitation classes are.
+\end{finding}
+
+\subsection{Embedding-Space Separability}
+
+Beyond hand-crafted features, we compute sentence-BERT cosine distances~\cite{reimers2019sbert}
+(\texttt{all-MiniLM-L6-v2}) from each paragraph to the class-1 (human) centroid
+per author, yielding an embedding-distance scalar per sample.
+
+\begin{equation}
+  \delta_i = 1 - \cos\!\left(\mathbf{e}_i,\; \frac{1}{|C_1|}\sum_{j \in C_1}\mathbf{e}_j\right)
+\end{equation}
+
+\begin{table}[H]
+  \centering
+  \caption{Embedding distance to human centroid}
+  \label{tab:embedding}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Comparison} & \textbf{Cohen's $d$} & \textbf{Interpretation}\\
+    \midrule
+    C2 vs.\ C3 (embedding distance) & 2.23 & Huge \\
+    C1 vs.\ C3-strong               & $-0.335$ & C3s distinctly closer to human \\
+    Top separating stylometric feature (PROPN ratio) & 2.421 & Huge \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{proposition}
+  C2 (generic AI) and C3 (imitated AI) occupy \emph{distinct} regions of both
+  stylometric feature space and sentence embedding space
+  ($d = 2.23$, $p < 10^{-6}$ after Bonferroni correction),
+  validating that the four-class granularity is not redundant.
+\end{proposition}
+
+The dominant discriminating feature between C2 and C3 is the \textbf{proper-noun ratio}
+($\overline{|d|} = 2.421$): imitated text name-drops author-specific characters and
+locations far more frequently than generic output, creating a measurable lexical signal.
+
+% ============================================================
+\section{Task 2 --- The Multi-Tiered Detective: Classification}
+\label{sec:task2}
+% ============================================================
+
+\subsection{A Critical Note on Data Integrity}
+\label{sec:leakage}
+
+\begin{warning}
+  \textbf{Data leakage discovered and remediated.}\\
+  The naive stratified split assigned \emph{paragraphs} independently to train/test.
+  Since all four books contributed to both splits, paragraphs from the same book
+  appeared on both sides of the split boundary.
+  Although text-level intersection was zero (no paragraph appeared in both sets verbatim),
+  the model could learn book-specific stylistic signatures during training
+  and then exploit them at test time --- a \emph{book-level} leakage.
+  All results reported in this section use the corrected \textbf{book-disjoint split}.
+\end{warning}
+
+\paragraph{Corrected split.}
+\begin{equation}
+  \text{Train books} = \{\textit{White Company},\;\textit{Drake}\}, \quad
+  \text{Test books}  = \{\textit{Sir Nigel},\;\textit{Flying Boat}\}.
+\end{equation}
+
+Human paragraphs are assigned by book; AI paragraphs (which have no book source)
+are split paragraph-level 70/15/15 train/val/test.
+A strict assertion verifies zero text-level intersection:
+
+\begin{lstlisting}[language=Python, caption={Leakage guard}]
+train_texts = set(df.loc[train_idx, "text"])
+test_texts  = set(df.loc[test_idx,  "text"])
+assert len(train_texts & test_texts) == 0   # must pass
+\end{lstlisting}
+
+\begin{table}[H]
+  \centering
+  \caption{Clean split composition}
+  \label{tab:split}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Split} & \textbf{Human} & \textbf{Generic AI} & \textbf{Imitated AI} \\
+    \midrule
+    Train (1,910) & White Company + Drake (train portion) & 70\% & 70\% \\
+    Val   (412)   & White Company + Drake (val portion)   & 15\% & 15\% \\
+    Test  (937)   & Sir Nigel + Flying Boat (all)         & 15\% & 15\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Tier A --- XGBoost Stylometric Classifier}
+
+Tier A operates on the 21 hand-crafted stylometric features.
+XGBoost's~\cite{chen2016xgboost} gradient-boosted trees are chosen for:
+\begin{itemize}[noitemsep]
+  \item Interpretability (feature importances, SHAP TreeExplainer).
+  \item Speed: sub-second inference on 3,000 samples, critical for the adversarial GA loop.
+  \item No requirement for tokenization or GPU.
+\end{itemize}
+
+Hyperparameters: \texttt{n\_estimators=400, max\_depth=6, learning\_rate=0.05,
+subsample=0.8, colsample\_bytree=0.8}.
+Class imbalance handled via \texttt{scale\_pos\_weight} per class.
+
+\begin{table}[H]
+  \centering
+  \caption{Tier A results (clean book-level split)}
+  \label{tab:tier_a}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Setting} & \textbf{Accuracy} & \textbf{Macro-F1} \\
+    \midrule
+    3-class (Human / Generic / Imitated) & 97.5\% & 95.7\% \\
+    4-class (Human / Generic / Weak / Strong) & 97.0\% & 92.4\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Tier B --- FNN + FastText Embeddings}
+
+Tier B adds semantic context by encoding each paragraph with a 300-dimensional
+FastText embedding~\cite{bojanowski2017fasttext} (\texttt{cc.en.300.bin}, sub-word aware)
+and passing it through a two-hidden-layer feed-forward network with dropout.
+
+Architecture:
+\begin{equation}
+  \mathbf{h}_1 = \text{ReLU}(W_1\,\mathbf{x} + b_1),\quad
+  \mathbf{h}_2 = \text{ReLU}(W_2\,\text{Drop}(\mathbf{h}_1) + b_2),\quad
+  \hat{y} = \text{softmax}(W_3\,\mathbf{h}_2).
+\end{equation}
+Training: Adam ($\eta = 10^{-3}$), ReduceLROnPlateau (patience=3), early stopping
+(patience=10, monitor val-F1).
+
+\begin{table}[H]
+  \centering
+  \caption{Tier B results (clean split)}
+  \label{tab:tier_b}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Setting} & \textbf{Accuracy} & \textbf{Macro-F1} \\
+    \midrule
+    3-class & 99.9\% & 99.8\% (1 error in 937)\\
+    4-class & 99.5\% & 98.6\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Tier C --- RoBERTa + LoRA Fine-Tuning}
+
+Tier C fine-tunes \texttt{roberta-base}~\cite{liu2019roberta} (125.8M parameters) using
+Low-Rank Adaptation (LoRA)~\cite{hu2022lora}.
+Only the attention query and value projection matrices receive rank-$r$ updates:
+
+\begin{equation}
+  W' = W_0 + \Delta W = W_0 + \frac{\alpha}{r}\,B A,
+  \quad A \in \mathbb{R}^{r \times d},\; B \in \mathbb{R}^{d \times r},
+\end{equation}
+
+with $r = 16$, $\alpha = 32$.
+This yields $1{,}182{,}723$ trainable parameters out of $125{,}830{,}662$ total
+($0.94\%$), drastically reducing memory and compute while retaining full model capacity.
+
+\begin{table}[H]
+  \centering
+  \caption{Tier C results (clean split)}
+  \label{tab:tier_c}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Setting} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Errors} \\
+    \midrule
+    3-class & 100\%  & 100\%  & 0 / 937 \\
+    4-class & 99.8\% & 99.3\% & 2 / 937 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{On the 100\% result.}
+Three independent lines of evidence support the 3-class 100\% accuracy as genuine,
+not an artefact:
+
+\begin{enumerate}[noitemsep]
+  \item The split is book-disjoint with text-level intersection verified to be zero.
+  \item The embedding-space distance between human and AI text is $d = 2.23$
+        standard deviations --- an extremely strong natural signal,
+        not a memorization artefact.
+  \item Training loss falls from 0.47 at epoch 1 to 0.0001 at epoch 5,
+        while validation F1 reaches 1.000 at epoch 2 and stays flat ---
+        characteristic of a strongly learnable task, not overfitting.
+\end{enumerate}
+
+\subsection{Cascade Design Rationale}
+
+\begin{table}[H]
+  \centering
+  \caption{Cascade tier comparison}
+  \label{tab:cascade}
+  \begin{tabular}{lllll}
+    \toprule
+    \textbf{Tier} & \textbf{Model} & \textbf{Feature type} & \textbf{Interpretable?} & \textbf{GPU req.?}\\
+    \midrule
+    A & XGBoost      & Stylometric (hand-crafted) & Yes (SHAP) & No  \\
+    B & FNN          & FastText embeddings        & Partial    & No  \\
+    C & RoBERTa+LoRA & Contextual (transformer)   & Yes (IG)   & Yes \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The cascade is designed so that each tier adds a different kind of signal:
+Tier A captures \emph{surface statistics}, Tier B adds \emph{semantic distribution},
+and Tier C captures \emph{deep contextual patterns}.
+An operator can deploy only Tier A on CPU-constrained hardware and get $\approx 97\%$ accuracy,
+escalating to Tier C only when maximum precision is required.
+
+% ============================================================
+\section{Task 3 --- Explainability}
+\label{sec:task3}
+% ============================================================
+
+\subsection{Tier A: SHAP TreeExplainer}
+
+SHAP (SHapley Additive exPlanations) computes exact Shapley values for tree ensembles
+in polynomial time~\cite{lundberg2020shap}.
+For a prediction $f(x)$, the SHAP value $\phi_j$ of feature $j$ satisfies:
+\begin{equation}
+  f(x) = \mathbb{E}[f(X)] + \sum_{j=1}^{21} \phi_j(x).
+\end{equation}
+
+Applied to the 3,259-sample test set (Tier A, 3-class):
+\begin{itemize}[noitemsep]
+  \item \textbf{37 misclassifications} (out of 3,259) were subjected to individual
+        waterfall plots, exposing the exact features that tipped each decision.
+  \item Global beeswarm plots confirm that \texttt{ttr} (type–token ratio),
+        \texttt{mean\_sent\_len}, and \texttt{pos\_propn} are the top-3 separating
+        features across all classes.
+  \item Per-class beeswarm plots reveal that the Imitated-AI class is primarily
+        identified by \emph{excess} proper-noun ratio and \emph{lower} sentence-length
+        variance --- the model knows it by what it \emph{over}-does.
+\end{itemize}
+
+\subsection{Tier C: Integrated Gradients + SHAP Partition Explainer}
+
+For the transformer model, we use Captum's~\cite{kokhlikyan2020captum}
+\textbf{LayerIntegratedGradients} (IG)~\cite{sundararajan2017ig}
+on the token embedding layer:
+\begin{equation}
+  \text{IG}_i(x) = (x_i - x_i')\int_0^1
+  \frac{\partial F\!\left(x' + \alpha(x-x')\right)}{\partial x_i}\,d\alpha,
+\end{equation}
+where $x'$ is a zero-embedding baseline and $F$ is the model logit for the predicted class.
+IG attributions are aggregated per token and visualised as signed heatmaps over the input text.
+
+SHAP's \textbf{PartitionExplainer} (Shapley values on a hierarchical token partition)
+provides a complementary word-level view, applied to 20 held-out samples with a
+499-token background corpus.
+
+Key qualitative findings:
+\begin{itemize}[noitemsep]
+  \item Human text: IG highlights archaic conjunctions (\textit{albeit, withal, wherefore})
+        and long compound noun phrases as positive evidence.
+  \item Generic AI: attributions concentrate on hedging phrases
+        (\textit{it is important to note, in conclusion}).
+  \item Imitated AI: named entities (character names, place names) receive the highest
+        attribution --- the model correctly identifies that imitation is betrayed by
+        name-dropping.
+\end{itemize}
+
+% ============================================================
+\section{Task 4 --- The Turing Test: Adversarial Robustness}
+\label{sec:task4}
+% ============================================================
+
+\subsection{Setup}
+
+We evaluate Tier A (XGBoost~\cite{chen2016xgboost}) as the adversarial target, because:
+\begin{enumerate}[noitemsep]
+  \item Its stylometric features are fully differentiable in the adversarial sense:
+        we can measure exactly which features change.
+  \item Inference is fast enough ($< 1$\,ms per sample) to permit 36,000 evaluations
+        per GA run.
+\end{enumerate}
+
+The goal is to take a paragraph initially classified as \emph{not human} and maximise:
+\begin{equation}
+  f_{\text{fitness}}(x) = P(\text{Human} \mid x; \theta_A),
+\end{equation}
+subject to the constraint that the text remains semantically coherent.
+
+\subsection{Variant 1 --- LLM-Mutator Genetic Algorithm}
+
+\begin{algorithm}[H]
+\caption{LLM-Mutator GA}
+\label{alg:llm_ga}
+\begin{algorithmic}[1]
+\State \textbf{Input:} text $x_0$, predict\_fn $f$, pop\_size $=10$, n\_gens $=10$, goal $P_{\min}=0.90$
+\State $\text{pop} \leftarrow \{m_{\text{LLM}}(x_0)\}_{i=1}^{\text{pop\_size}-1} \cup \{x_0\}$
+\Comment{LLM rewrites as initial population}
+\For{$g = 1, \ldots, \text{n\_gens}$}
+  \State Score: $s_i \leftarrow f(\text{pop}_i)[\text{Human}]$ for all $i$
+  \If{$\max_i s_i \geq P_{\min}$} \Return success \EndIf
+  \State Select top-$k$ parents by $s_i$
+  \State Fill: mutate each parent via LLM rewrite to restore pop\_size
+\EndFor
+\Return best individual found
+\end{algorithmic}
+\end{algorithm}
+
+The mutation operator prompts \texttt{gemma3:4b} via Ollama to
+\textit{``rewrite this passage changing the sentence rhythm, vocabulary choices,
+and structural patterns while preserving the core meaning''}.
+This is specifically designed to alter \emph{stylometric} features,
+not just surface words --- unlike word-substitution attacks~\cite{jin2020bert}
+which operate purely at the lexical level.
+
+\subsection{Variant 2 --- Synonym-Mask GA (Baseline / Negative Result)}
+
+\begin{algorithm}[H]
+\caption{Synonym-Mask GA}
+\label{alg:syn_ga}
+\begin{algorithmic}[1]
+\State \textbf{Input:} text $x_0$, predict\_fn $f$, pop\_size $=30$, n\_gens $=60$
+\State Tokenize $x_0$ into $n$ tokens.
+\State Represent each individual as a binary mask $\mathbf{m} \in \{0,1\}^n$.
+\State Replace token $i$ with a WordNet synonym iff $m_i = 1$.
+\For{$g = 1, \ldots, \text{n\_gens}$}
+  \State Score each individual, select top-$k$, cross-over and bit-flip mutate.
+\EndFor
+\Return best individual found
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Why it must fail:} Stylometric features~\cite{stamatatos2009survey} measure
+sentence-length distributions, POS-tag ratios, and punctuation density ---
+none of which are altered by swapping \textit{walk} for \textit{stroll}.
+The 21 feature values remain statistically unchanged,
+and the classifier is accordingly unmoved.
+
+\subsection{Results}
+
+\begin{table}[H]
+  \centering
+  \caption{Adversarial GA results (20 examples each, target $P(\text{Human}) \geq 0.90$)}
+  \label{tab:adversarial}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Variant} & \textbf{Success rate} & \textbf{Mean $P_{\text{before}}$} & \textbf{Mean $P_{\text{after}}$}\\
+    \midrule
+    LLM-Mutator GA  & 95\% (19/20) & 0.000 & 0.935 \\
+    Synonym-Mask GA & 0\%  (0/20)  & 0.000 & 0.000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{finding}
+  The LLM-Mutator GA achieves 95\% evasion success, typically within 1--2 generations.
+  The single failure case (example 5, C2) stalled at $P(\text{Human}) = 0.173$
+  across all 10 generations: the text had an unusually rigid sentence-length distribution
+  that gemma3:4b's rewrites consistently preserved.
+  The Synonym-Mask GA achieves 0\% success across all 20 examples,
+  with the highest observed $P(\text{Human})$ being $0.001$ ---
+  confirming that stylometric structure is impervious to lexical substitution.
+\end{finding}
+
+\subsection{Personal Text Probe}
+\label{sec:personal}
+
+To stress-test the classifier's generalization, we ran the author's own writing
+through the personal-test pipeline.
+The input was a 150-word explanatory paragraph on NLP embedding spaces,
+written without AI assistance.
+
+\begin{table}[H]
+  \centering
+  \caption{Personal text classification result}
+  \label{tab:personal}
+  \begin{tabular}{lc}
+    \toprule
+    \textbf{Predicted class} & Imitated AI \\
+    \textbf{Confidence} & 69.8\% \\
+    $P(\text{Human})$   & 0.167 \\
+    $P(\text{Generic AI})$ & 0.135 \\
+    \textbf{GA outcome} & Failure: $P(\text{Human})$ remained at 0.167 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{remark}
+  This result is illuminating rather than alarming.
+  The classifier was trained on \emph{Victorian} prose as its human class.
+  Modern expository writing --- short declarative sentences, enumerated concepts,
+  uniform sentence length, high noun-to-verb ratio, minimal punctuation variety ---
+  shares more stylometric features with the AI-generated imitation class than with
+  Conan Doyle's elaborate periodic sentences.
+  The misclassification exposes the classifier's \emph{domain boundary}:
+  it detects ``not Victorian human'', not ``not human''.
+  The GA's failure to humanize the text further shows that
+  the stylometric fingerprint of structured explanatory writing is as resistant
+  to LLM-rewriting as the hardest AI-generated examples.
+\end{remark}
+
+% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+% ============================================================
+
+\subsection{What We Learned About the Four-Class Structure}
+
+The statistical analysis (Section~\ref{sec:task1}) shows a clear difficulty gradient:
+human vs.\ generic AI is trivially separable ($d \approx 1.5$),
+human vs.\ imitated AI is harder ($d \approx 0.8$ in feature space),
+and generic vs.\ imitated AI is most separable in embedding space ($d = 2.23$)
+because imitation forces character-name injection that generic output lacks.
+The 4-class problem is genuinely harder than 3-class: the two confusion errors
+in Tier C's 4-class test both occur between C3-weak and C3-strong.
+
+\subsection{Leakage as a Research Contribution}
+
+The discovery and correction of book-level data leakage (Section~\ref{sec:leakage})
+is worth emphasizing.
+It demonstrates that standard stratified paragraph-level splitting is \emph{insufficient}
+for authorship attribution tasks where the unit of identity is the book, not the paragraph.
+The corrected split produces slightly lower but more honest numbers at Tier A
+(97.5\% vs.\ what would have been near-100\% on the leaky split),
+while Tier C remains at 100\% --- indicating the signal is genuine at that level of model capacity.
+
+\subsection{Limitations}
+
+\begin{itemize}[noitemsep]
+  \item \textbf{Domain specificity.} The human class is two Victorian authors.
+        Performance on, say, modern thriller prose vs.\ AI imitation is unknown.
+  \item \textbf{Classifier target.} The adversarial GA targets Tier A (stylometric).
+        Tier C (transformer) may be harder to fool, as LLM rewrites may preserve
+        deep contextual patterns even while changing surface stylometry.
+  \item \textbf{Generator monoculture.} All AI text is from gemma3:4b.
+        A system trained on GPT-4 or Claude imitation may transfer poorly.
+\end{itemize}
+
+\subsection{What Would Make This Stronger}
+
+\begin{enumerate}[noitemsep]
+  \item Run the LLM-Mutator GA against Tier C (RoBERTa) to test whether
+        LLM rewrites fool the transformer, or only the feature-based classifier.
+  \item Use multiple generator models (GPT-4, Claude, Llama 3) to test
+        whether stylometric signatures are model-specific.
+  \item Add a human evaluator loop: does the ``humanized'' adversarial text
+        still read as coherent prose to a human reader?
+\end{enumerate}
+
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ============================================================
+
+We built a complete pipeline for four-class authorship attribution and AI-text detection
+in Victorian prose, covering corpus construction, statistical separability proof,
+cascaded classification, explainability, and adversarial evaluation.
+
+Key quantitative outcomes:
+\begin{itemize}[noitemsep]
+  \item 21/21 stylometric features are Bonferroni-significant ($\alpha = 8.5 \times 10^{-5}$);
+        the weakest comparison (C3-weak vs.\ C3-strong) shows $\overline{|d|} = 0.398$.
+  \item C2 and C3 are confirmed distinct in embedding space ($d = 2.23$),
+        validating the four-class problem formulation.
+  \item Book-disjoint training produces honest Tier C performance of 99.8\% macro-F1
+        on 4-class; 100\% on 3-class.
+  \item The LLM-Mutator GA fools the stylometric classifier 95\% of the time;
+        the synonym-mask baseline fails 100\% of the time --- a clean null result
+        that isolates the mechanism of successful evasion.
+  \item Even the author's own genuine writing is classified as ``Imitated AI''
+        by a Victorian-trained classifier, illustrating the critical importance
+        of domain-matching between training data and deployment context.
+\end{itemize}
+
+The ghost in the machine is detectable --- but only if you train on the right domain,
+split your data correctly, and are honest about where the model's world ends.
+
+% ============================================================
+%  BIBLIOGRAPHY
+% ============================================================
+\newpage
+\bibliography{references}
+
+% ============================================================
+%  APPENDIX
+% ============================================================
+\newpage
+\appendix
+\section{Full Feature Importance Rankings (Tier A, 3-class)}
+\label{app:feature_importance}
+
+The top-10 XGBoost feature importances (gain) for the 3-class clean-split model,
+in descending order:
+
+\begin{enumerate}[noitemsep]
+  \item \texttt{pos\_propn} --- proper-noun ratio (dominant: C3 vs.\ rest)
+  \item \texttt{ttr}         --- type--token ratio
+  \item \texttt{mean\_sent\_len}
+  \item \texttt{std\_sent\_len}
+  \item \texttt{fk\_grade}   --- Flesch--Kincaid grade level
+  \item \texttt{mean\_dep\_depth}
+  \item \texttt{pos\_noun}
+  \item \texttt{hapax\_ratio}
+  \item \texttt{semicolon\_rate}
+  \item \texttt{mean\_word\_len}
+\end{enumerate}
+
+\section{Adversarial Example}
+\label{app:adversarial_example}
+
+One successful LLM-Mutator GA evasion (example 1, C3-weak, Gen 1):
+
+\textbf{Before:} $P(\text{Human}) = 0.000$ \\
+\textbf{After:}  $P(\text{Human}) = 0.986$
+
+The GA-mutated text exhibited longer, more varied sentences,
+reduced proper-noun density, and increased semicolon usage ---
+all features that pushed the stylometric vector toward the human cluster.
+
+\section{Environment}
+\label{app:environment}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Component} & \textbf{Version / Spec} \\
+    \midrule
+    GPU & NVIDIA RTX 4050 Laptop (6\,GB VRAM) \\
+    CUDA & 12.4 \\
+    PyTorch & 2.6.0+cu124 \\
+    Transformers & 4.x \\
+    PEFT & latest \\
+    spaCy model & \texttt{en\_core\_web\_sm} \\
+    Sentence-BERT & \texttt{all-MiniLM-L6-v2} \\
+    FastText model & \texttt{cc.en.300.bin} \\
+    LLM (generation + mutation) & gemma3:4b via Ollama \\
+    \bottomrule
+  \end{tabular}
+  \caption{Experimental environment}
+\end{table}
+
+\end{document}

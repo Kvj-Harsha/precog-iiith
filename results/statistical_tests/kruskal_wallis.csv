@@ -1,0 +1,22 @@
+feature,feature_name,H_statistic,p_value,significant
+mean_word_len,Mean Word Length,2548.35,0.0,True
+fk_ease,FK Ease,2444.8102,0.0,True
+dash_rate,Dash rate,2273.4417,0.0,True
+sttr,STTR (w=100),1999.3146,0.0,True
+pos_propn,PROPN ratio,1745.1076,0.0,True
+hapax_ratio,Hapax Ratio,1669.017,0.0,True
+fk_grade,FK Grade,1566.4483,0.0,True
+ttr,TTR,1523.7756,0.0,True
+pos_noun,NOUN ratio,1441.4064,4.235393261100633e-307,True
+pos_adj,ADJ ratio,1167.6886,6.849617672893486e-248,True
+comma_rate,Comma rate,988.294,4.0732292790294173e-209,True
+punct_density,Punct Density,897.4247,1.7276707535085594e-189,True
+mean_sent_len,Mean Sent Length,765.6297,4.834531052533418e-161,True
+semicolon_rate,Semicolon rate,683.8236,2.118207460397768e-143,True
+pos_verb,VERB ratio,676.382,8.512327860807156e-142,True
+mean_dep_depth,Dep Tree Depth,650.8616,2.6922169880812093e-136,True
+std_sent_len,Sent Length StdDev,545.9517,1.0490649256499317e-113,True
+colon_rate,Colon rate,374.7213,6.2548986141834445e-77,True
+pos_adv,ADV ratio,337.6933,5.301809471005589e-69,True
+quest_rate,Quest rate,117.2047,2.9251255654083134e-22,True
+excl_rate,Excl rate,105.7521,6.973080079044136e-20,True

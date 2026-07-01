@@ -51,3 +51,8 @@ Thumbs.db
 
 # ── Ollama model cache ──────────────────────────────────────
 *.gguf
+
+# ── Private / AI session files ──────────────────────────────
+_private/
+.claude/
+literature-review/
